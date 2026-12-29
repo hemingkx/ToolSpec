@@ -314,9 +314,12 @@ def find_candidate_pred_tokens(
             start_idx = idx + ngram_size
             end_idx = start_idx + target_lengths[len(candidates)]
             # ensure continuation exists and is not self-match
-            # Check against search_context length, but ensure we're not matching within original input_ids
+            # Account for prepended retrieved_context offset in search_context
             search_context_length = search_context.size(1)
-            if end_idx <= search_context_length and start_idx < input_length - ngram_size:
+            retrieved_length = search_context_length - input_length
+            in_retrieved = idx < retrieved_length and start_idx <= retrieved_length
+            in_input = idx >= retrieved_length and start_idx < search_context_length - ngram_size
+            if end_idx <= search_context_length and (in_retrieved or in_input):
                 candidate_seq = search_context[0, start_idx:end_idx]
                 # Use tensor for prefix checking (much faster than converting to tuple)
                 seq_len = candidate_seq.size(0)
